@@ -1,0 +1,4 @@
+# chart metallb/metallb 0.16.2
+frrk8s:
+  enabled: false
+  
