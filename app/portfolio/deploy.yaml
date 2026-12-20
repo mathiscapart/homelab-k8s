@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: portfolio-front
+  namespace: portfolio
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: portfolio-front
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: portfolio-front
+    spec:
+      containers:
+        - name: front
+          # Export statique Next + nginx, poussé par la CI de PortFolio-AI.
+          image: qualite863/portfolio-ai-front:latest
+          ports:
+            - name: http
+              containerPort: 80
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi

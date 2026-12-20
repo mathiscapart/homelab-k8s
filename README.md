@@ -8,6 +8,7 @@ Chaque composant a son `kustomization.yaml` (le namespace est créé en premier)
 kubectl apply -k infrastructure/network/cloudflared/
 kubectl apply -k app/yopass/
 kubectl apply -k app/vault/
+kubectl apply -k app/portfolio/
 ```
 
 ## Secrets
@@ -55,3 +56,15 @@ tunnel pointe vers `http://<service>.<namespace>.svc.cluster.local:<port>`.
 |---|---|
 | `yopass.<domaine>` | `http://yopass.yopass.svc.cluster.local:1337` |
 | `vault.<domaine>` | `http://vaultwarden.vaultwarden.svc.cluster.local:80` |
+| `mathiscapart.xyz` | `http://traefik.kube-system.svc.cluster.local:80` |
+
+### Portfolio (via Traefik)
+
+Le portfolio a besoin d'un routage par chemin, donc il passe par Traefik
+(`app/portfolio/ingressroute.yaml`) :
+
+- `/api/*` → API native sur le PC du GPU (`192.168.1.75:8000`, hors cluster),
+  préfixe `/api` retiré, rate-limit par visiteur (`Cf-Connecting-Ip`) ;
+- le reste → front statique (`portfolio-front`).
+
+PC du GPU éteint → `/api` répond 502 et le front affiche l'IA hors ligne.
