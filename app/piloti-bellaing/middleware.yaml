@@ -1,0 +1,39 @@
+# Reprise de Piloti (traefik/config/middlewares.yml, déploiement docker de THINK 01).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: security-headers
+  namespace: piloti-bellaing
+spec:
+  headers:
+    stsSeconds: 31536000
+    stsIncludeSubdomains: true
+    stsPreload: true
+    forceSTSHeader: true
+    frameDeny: true
+    contentTypeNosniff: true
+    referrerPolicy: strict-origin-when-cross-origin
+    # Tuiles de carte (Esri, Carto, OSM), carte OSM embarquée et lecteur youtube-nocookie.
+    contentSecurityPolicy: "default-src 'self'; img-src 'self' data: blob: https://*.arcgisonline.com https://*.basemaps.cartocdn.com https://*.tile.openstreetmap.org; font-src 'self' https://fonts.gstatic.com data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self' 'unsafe-inline'; connect-src 'self'; frame-src https://www.openstreetmap.org https://www.youtube-nocookie.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+    permissionsPolicy: "camera=(), microphone=(), geolocation=(), payment=()"
+    customResponseHeaders:
+      server: ""
+      x-powered-by: ""
+      cross-origin-opener-policy: same-origin
+      cross-origin-resource-policy: same-origin
+---
+# Limite volontairement large : vise l'abus automatisé, pas la navigation
+# (une galerie d'incidents recharge toutes ses images, servies en no-store).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: rate-limit
+  namespace: piloti-bellaing
+spec:
+  rateLimit:
+    average: 300
+    period: 1m
+    burst: 100
+    # Derrière cloudflared, Traefik ne voit que l'IP du pod du tunnel.
+    sourceCriterion:
+      requestHeaderName: Cf-Connecting-Ip

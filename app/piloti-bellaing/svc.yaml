@@ -1,0 +1,12 @@
+kind: Service
+apiVersion: v1
+metadata:
+  name: piloti
+  namespace: piloti-bellaing
+spec:
+  selector:
+    app.kubernetes.io/name: piloti
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 3000
