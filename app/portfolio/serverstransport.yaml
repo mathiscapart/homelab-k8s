@@ -1,0 +1,10 @@
+# PC du GPU souvent éteint : délai court, sinon Traefik attend 30 s avant le 502
+# alors que le front abandonne /health au bout de 5 s.
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: pc-gpu
+  namespace: portfolio
+spec:
+  forwardingTimeouts:
+    dialTimeout: 2s
