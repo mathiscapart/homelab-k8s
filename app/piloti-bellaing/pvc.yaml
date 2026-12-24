@@ -1,0 +1,27 @@
+# Base SQLite (/data/piloti.db) : son propre volume, séparé des uploads.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: piloti-data
+  namespace: piloti-bellaing
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 1Gi
+---
+# Pièces jointes (photos d'incidents…), servies par /uploads/[...path].
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: piloti-uploads
+  namespace: piloti-bellaing
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 2Gi

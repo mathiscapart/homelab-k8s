@@ -1,0 +1,119 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: piloti
+  namespace: piloti-bellaing
+spec:
+  # SQLite + planificateur intégré (src/lib/scheduler.ts) : une seule instance.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: piloti
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: piloti
+    spec:
+      securityContext:
+        # Utilisateur nextjs:nodejs de l'image runner.
+        fsGroup: 1001
+      initContainers:
+        # Équivalent du service `migrate` du compose : `prisma migrate deploy`
+        # puis chown de /data. Tourne en root (cible `migrate` du Dockerfile).
+        - name: migrate
+          # Images construites sur THINK 01 (tag git 0.4.0), absentes de tout
+          # registre : importées dans le containerd de k3s (cf. README).
+          image: piloti-migrate:0.4.0
+          imagePullPolicy: Never
+          env:
+            - name: DATABASE_URL
+              value: file:/data/piloti.db
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      containers:
+        - name: piloti
+          image: piloti:0.4.0
+          imagePullPolicy: Never
+          env:
+            - name: NODE_ENV
+              value: production
+            - name: DATABASE_URL
+              value: file:/data/piloti.db
+            - name: BETTER_AUTH_URL
+              value: https://bonne-esperance-bellaing.piloti-app.fr
+            - name: BETTER_AUTH_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: piloti
+                  key: better-auth-secret
+            - name: RESEND_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: piloti
+                  key: resend-api-key
+            - name: RESEND_FROM_EMAIL
+              value: noreply@bonne-esperance-bellaing.piloti-app.fr
+            - name: VAPID_PUBLIC_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: piloti
+                  key: vapid-public-key
+            - name: VAPID_PRIVATE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: piloti
+                  key: vapid-private-key
+            - name: VAPID_SUBJECT
+              value: mailto:noreply@piloti.mathiscapart.xyz
+            # Identité légale publiée sur /mentions-legales, /cgu, /confidentialite.
+            - name: ORG_NAME
+              value: Mathis Capart
+            - name: ORG_GROUP
+              value: Groupe Bonne Espérance de Bellaing
+            - name: ORG_ADDRESS
+              value: À compléter — instance non ouverte au public
+            - name: ORG_EMAIL
+              value: sgdf.bellaing@gmail.com
+            - name: ORG_PRIVACY_EMAIL
+              value: sgdf.bellaing@gmail.com
+            - name: ORG_PUBLICATION_DIRECTOR
+              value: Mathis Capart
+            - name: ORG_HOSTING_PROVIDER
+              value: Auto-hébergé en France, distribution via Cloudflare
+          ports:
+            - name: http
+              containerPort: 3000
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 30
+            timeoutSeconds: 3
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: uploads
+              mountPath: /app/var/uploads
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: piloti-data
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: piloti-uploads
