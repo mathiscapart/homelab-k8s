@@ -98,17 +98,6 @@ L'IngressRoute réapplique les middlewares d'origine (`security-headers`,
 `rate-limit` par `Cf-Connecting-Ip`). Le hostname est à retirer du tunnel de
 THINK 01 au moment où on l'ajoute à celui du cluster.
 
-**Images.** `piloti` et `piloti-migrate` sont construites localement et ne sont
-publiées sur aucun registre : on les importe dans le containerd de k3s
-(`imagePullPolicy: Never`, cluster mono-nœud) depuis le backup de THINK 01 :
-
-```bash
-docker load < images-piloti.tar.gz
-docker tag piloti:latest  piloti:0.4.0
-docker tag piloti:migrate piloti-migrate:0.4.0
-docker save piloti:0.4.0 piloti-migrate:0.4.0 | ssh THINK-03 sudo k3s ctr images import -
-```
-
 **Restauration des données** (base SQLite + uploads, depuis
 `volume-piloti-data.tar.gz` et `volume-piloti-uploads.tar.gz`) :
 

@@ -23,10 +23,8 @@ spec:
         # Équivalent du service `migrate` du compose : `prisma migrate deploy`
         # puis chown de /data. Tourne en root (cible `migrate` du Dockerfile).
         - name: migrate
-          # Images construites sur THINK 01 (tag git 0.4.0), absentes de tout
-          # registre : importées dans le containerd de k3s (cf. README).
-          image: piloti-migrate:0.4.0
-          imagePullPolicy: Never
+          # Même version que l'instance de THINK 01 (commit cc35aac).
+          image: qualite863/piloti-migrate:0.4.0
           env:
             - name: DATABASE_URL
               value: file:/data/piloti.db
@@ -35,8 +33,7 @@ spec:
               mountPath: /data
       containers:
         - name: piloti
-          image: piloti:0.4.0
-          imagePullPolicy: Never
+          image: qualite863/piloti:0.4.0
           env:
             - name: NODE_ENV
               value: production
