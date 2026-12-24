@@ -5,7 +5,6 @@ metadata:
   namespace: vaultwarden
 spec:
   replicas: 1
-  # SQLite + volume RWO : jamais deux pods en même temps.
   strategy:
     type: Recreate
   selector:
@@ -18,11 +17,14 @@ spec:
     spec:
       containers:
         - name: vaultwarden
-          # Même version que le docker compose actuel, ou plus récente.
-          image: vaultwarden/server:latest
+          image: vaultwarden/server:1.37.5
           env:
             - name: DOMAIN
-              value: https://vault.example.com
+              value: https://vault.mathiscapart.xyz
+            - name: SIGNUPS_ALLOWED
+              value: "false"
+            - name: TZ
+              value: Europe/Paris
             - name: ADMIN_TOKEN
               valueFrom:
                 secretKeyRef:
